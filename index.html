@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>パイプベンダー曲げ検証シミュレーター｜BANTEX</title>
+<meta name="description" content="パイプの材質・外径・肉厚・曲げ半径・角度を入れるだけで、曲げ可否・最小曲げ半径・肉厚減少・偏平率・スプリングバックを即試算。株式会社バンテックス提供の無料Webツール。">
+<meta property="og:title" content="パイプベンダー曲げ検証シミュレーター">
+<meta property="og:description" content="パイプの条件を入れると「どこまで曲げられるか」を10秒で試算。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0f1720">
+<link rel="canonical" href="https://pipebender.bantex.jp/">
+<style>
+  :root{
+    --bg:#0f1720; --panel:#16212e; --panel2:#1d2c3d; --line:#2b3f54;
+    --txt:#e8eef4; --muted:#93a4b7; --accent:#3aa0ff; --accent2:#1f6fc4;
+    --ok:#2ecc71; --warn:#f1c40f; --bad:#e74c3c;
+    --chip:#22364a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Hiragino Sans","Yu Gothic UI",Meiryo,system-ui,sans-serif;
+       background:linear-gradient(180deg,#0c141d,#0f1720);color:var(--txt);line-height:1.6}
+  header{padding:20px 24px;border-bottom:1px solid var(--line);background:rgba(20,32,45,.6);backdrop-filter:blur(6px)}
+  header h1{margin:0;font-size:20px;letter-spacing:.02em}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .wrap{max-width:1200px;margin:0 auto;padding:20px 24px 60px;display:grid;grid-template-columns:380px 1fr;gap:22px}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h2{margin:0 0 14px;font-size:15px;color:var(--accent);font-weight:600}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+  input,select{width:100%;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:9px;color:var(--txt);font-size:15px;font-family:inherit}
+  input:focus,select:focus{outline:none;border-color:var(--accent)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .presets{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .presets button{flex:1;min-width:56px;padding:7px 4px;font-size:12px;background:var(--chip);border:1px solid var(--line);
+    color:var(--txt);border-radius:8px;cursor:pointer}
+  .presets button:hover{border-color:var(--accent);color:var(--accent)}
+  .verdict{display:flex;align-items:center;gap:14px;padding:16px;border-radius:12px;margin-bottom:16px;
+    border:1px solid var(--line)}
+  .verdict .badge{font-size:26px;font-weight:800;padding:8px 16px;border-radius:10px;white-space:nowrap}
+  .verdict .msg{font-size:13px;color:var(--muted)}
+  .b-ok{background:rgba(46,204,113,.15);color:var(--ok);border:1px solid rgba(46,204,113,.4)}
+  .b-warn{background:rgba(241,196,15,.13);color:var(--warn);border:1px solid rgba(241,196,15,.4)}
+  .b-bad{background:rgba(231,76,60,.13);color:var(--bad);border:1px solid rgba(231,76,60,.4)}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .metric{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px}
+  .metric .k{font-size:12px;color:var(--muted)}
+  .metric .v{font-size:22px;font-weight:700;margin-top:2px}
+  .metric .u{font-size:12px;color:var(--muted);font-weight:400;margin-left:3px}
+  .metric .sub{font-size:11px;color:var(--muted);margin-top:3px}
+  .g-ok{color:var(--ok)} .g-warn{color:var(--warn)} .g-bad{color:var(--bad)}
+  .warns{margin-top:16px;list-style:none;padding:0}
+  .warns li{padding:9px 12px;border-radius:9px;font-size:13px;margin-bottom:7px;display:flex;gap:9px;align-items:flex-start}
+  .warns li.w{background:rgba(241,196,15,.1);border:1px solid rgba(241,196,15,.3)}
+  .warns li.e{background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.3)}
+  .warns li.i{background:rgba(58,160,255,.08);border:1px solid rgba(58,160,255,.25)}
+  .diagram{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:16px}
+  svg{width:100%;height:auto;display:block}
+  .note{font-size:11.5px;color:var(--muted);margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+  .foot{max-width:1200px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:11.5px}
+  .brand{font-weight:700;color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔧 パイプベンダー曲げ検証シミュレーター</h1>
+  <p>パイプの材質・寸法・曲げ設定を入力すると、曲げ可否・最小曲げ半径・肉厚減少・偏平率・スプリングバックを試算します。</p>
+</header>
+
+<div class="wrap">
+  <!-- 入力 -->
+  <div class="card">
+    <h2>① パイプ・曲げ条件を入力</h2>
+
+    <label>材質</label>
+    <select id="material"></select>
+
+    <div class="row">
+      <div>
+        <label>外径 OD (mm)</label>
+        <input id="od" type="number" value="48.6" step="0.1" min="1">
+      </div>
+      <div>
+        <label>肉厚 t (mm)</label>
+        <input id="t" type="number" value="2.4" step="0.1" min="0.1">
+      </div>
+    </div>
+    <div class="presets" id="sizePresets"></div>
+
+    <label>曲げ半径 CLR（管中心線半径, mm）</label>
+    <input id="clr" type="number" value="100" step="1" min="1">
+    <div class="presets" id="clrPresets"></div>
+
+    <div class="row">
+      <div>
+        <label>曲げ角度 (°)</label>
+        <input id="angle" type="number" value="90" step="1" min="1" max="180">
+      </div>
+      <div>
+        <label>曲げ方式</label>
+        <select id="method">
+          <option value="mandrel">マンドレル入り(高精度)</option>
+          <option value="draw">回転引き曲げ(標準)</option>
+          <option value="nomandrel">マンドレル無し</option>
+        </select>
+      </div>
+    </div>
+
+    <label>製作本数（材料長計算用）</label>
+    <input id="qty" type="number" value="1" step="1" min="1">
+
+    <div class="note">
+      ※ 本ツールは工学的な近似式に基づく<b>目安計算</b>です。実際の可否は使用機械の対応能力・金型（ダイ）ラインナップ・材料ロットにより変わります。最終判断は必ず実曲げ試作でご確認ください。
+    </div>
+  </div>
+
+  <!-- 結果 -->
+  <div class="card">
+    <h2>② 検証結果</h2>
+    <div class="verdict" id="verdict">
+      <div class="badge" id="badge">—</div>
+      <div class="msg" id="verdictMsg"></div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="k">最小曲げ半径 (この条件)</div>
+        <div class="v" id="minR">—<span class="u">mm</span></div>
+        <div class="sub" id="minRsub"></div>
+      </div>
+      <div class="metric">
+        <div class="k">R/D 比（半径 ÷ 外径）</div>
+        <div class="v" id="rd">—</div>
+        <div class="sub" id="rdsub"></div>
+      </div>
+      <div class="metric">
+        <div class="k">外側 肉厚減少</div>
+        <div class="v" id="thin">—<span class="u">%</span></div>
+        <div class="sub" id="thinsub"></div>
+      </div>
+      <div class="metric">
+        <div class="k">偏平率（オーバル）</div>
+        <div class="v" id="oval">—<span class="u">%</span></div>
+        <div class="sub" id="ovalsub"></div>
+      </div>
+      <div class="metric">
+        <div class="k">スプリングバック</div>
+        <div class="v" id="spring">—<span class="u">°</span></div>
+        <div class="sub" id="springsub"></div>
+      </div>
+      <div class="metric">
+        <div class="k">曲げ部 展開長 / 総材料長</div>
+        <div class="v" id="arc">—<span class="u">mm</span></div>
+        <div class="sub" id="arcsub"></div>
+      </div>
+    </div>
+
+    <ul class="warns" id="warns"></ul>
+
+    <div class="diagram">
+      <svg id="svg" viewBox="0 0 520 360"></svg>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  <span class="brand">パイプベンダー曲げ検証シミュレーター</span> — 近似計算（回転引き曲げ想定）。
+  使用式: 肉厚減少 t·CLR/(CLR+OD/2)／スプリングバック(弾塑性・降伏点基準)／偏平率(経験則)。数値は参考値です。
+</div>
+
+<script>
+// ===== 材料データ（代表値・室温） =====
+// E:縦弾性係数(MPa), sy:降伏応力(MPa), minMandrel/minDraw/minNo: 推奨最小 CLR = 係数×OD
+const MATERIALS = {
+  steel:  {name:"炭素鋼 (STKM / SS400)",     E:205000, sy:250, minMandrel:1.5, minDraw:2.5, minNo:3.5, elong:0.20},
+  stkr:   {name:"一般構造用 STK500",          E:205000, sy:355, minMandrel:1.5, minDraw:2.5, minNo:4.0, elong:0.15},
+  sus304: {name:"ステンレス SUS304",          E:193000, sy:215, minMandrel:2.0, minDraw:3.0, minNo:4.0, elong:0.40},
+  sus316: {name:"ステンレス SUS316",          E:193000, sy:240, minMandrel:2.0, minDraw:3.0, minNo:4.0, elong:0.38},
+  al6063: {name:"アルミ A6063 (押出)",        E:69000,  sy:170, minMandrel:2.0, minDraw:3.0, minNo:4.5, elong:0.12},
+  al5052: {name:"アルミ A5052",               E:70000,  sy:195, minMandrel:2.0, minDraw:3.5, minNo:5.0, elong:0.12},
+  copper: {name:"銅 C1220 (なまし)",          E:117000, sy:70,  minMandrel:1.5, minDraw:2.0, minNo:2.5, elong:0.35},
+  brass:  {name:"黄銅 C2600",                 E:100000, sy:150, minMandrel:1.5, minDraw:2.5, minNo:3.0, elong:0.30},
+  ti:     {name:"チタン Gr2",                 E:105000, sy:275, minMandrel:2.5, minDraw:3.5, minNo:5.0, elong:0.20},
+};
+// 曲げ方式ごとの偏平抑制係数（小さいほど良い）
+const METHOD_OVAL = {mandrel:0.28, draw:1.0, nomandrel:2.2};
+const METHOD_KEY  = {mandrel:"minMandrel", draw:"minDraw", nomandrel:"minNo"};
+
+// よく使う配管サイズ (呼び, OD, 標準t)
+const SIZES = [
+  ["15A",21.7,2.0],["20A",27.2,2.0],["25A",34.0,2.3],["32A",42.7,2.3],
+  ["40A",48.6,2.4],["50A",60.5,3.2],["φ25",25.4,1.5],["φ32",31.8,1.5],
+];
+
+const $ = id => document.getElementById(id);
+
+// 材料セレクト構築
+const matSel = $("material");
+for(const k in MATERIALS){ const o=document.createElement("option"); o.value=k; o.textContent=MATERIALS[k].name; matSel.appendChild(o); }
+
+// サイズプリセット
+const sp = $("sizePresets");
+SIZES.forEach(([lbl,od,t])=>{
+  const b=document.createElement("button"); b.textContent=lbl;
+  b.onclick=()=>{ $("od").value=od; $("t").value=t; recompute(); };
+  sp.appendChild(b);
+});
+// CLRプリセット（×OD）
+const cp=$("clrPresets");
+[["×1.5",1.5],["×2",2],["×2.5",2.5],["×3",3],["×4",4]].forEach(([lbl,f])=>{
+  const b=document.createElement("button"); b.textContent=lbl;
+  b.onclick=()=>{ $("clr").value=(parseFloat($("od").value)*f).toFixed(1); recompute(); };
+  cp.appendChild(b);
+});
+
+["material","od","t","clr","angle","method","qty"].forEach(id=>$(id).addEventListener("input",recompute));
+
+function recompute(){
+  const m   = MATERIALS[matSel.value];
+  const OD  = Math.max(0.1, parseFloat($("od").value)||0);
+  const t   = Math.max(0.01,parseFloat($("t").value)||0);
+  const CLR = Math.max(0.1, parseFloat($("clr").value)||0);
+  const ang = Math.min(180,Math.max(0.1,parseFloat($("angle").value)||0));
+  const method = $("method").value;
+  const qty = Math.max(1, parseInt($("qty").value)||1);
+
+  const Dt   = OD/t;                    // 径厚比
+  const minR = m[METHOD_KEY[method]]*OD; // 推奨最小CLR
+  const rd   = CLR/OD;
+
+  // 肉厚減少（外側繊維） t' = t*CLR/(CLR+OD/2)
+  const thin = (1 - CLR/(CLR+OD/2))*100;
+  // 偏平率（経験則） base×(OD/CLR)^1.5×径厚比補正
+  let oval = METHOD_OVAL[method] * Math.pow(OD/CLR,1.5) * Math.sqrt(Dt/20) * 3.0;
+  oval = Math.max(0, oval);
+  // スプリングバック（弾塑性）
+  const mm = (m.sy*CLR)/(m.E*t);
+  let sbFrac = 3*mm - 4*Math.pow(mm,3); sbFrac=Math.max(0,sbFrac);
+  const springback = ang*sbFrac;
+  const overbend = ang + springback;
+  // 展開長 = 2πR × ang/360、総材料長は目安（曲げ部のみ表示）
+  const arc = 2*Math.PI*CLR*(ang/360);
+
+  // ===== 判定 =====
+  const warns=[]; let level=0; // 0=OK,1=注意,2=不可
+  if(CLR < minR){ level=2; warns.push(["e",`曲げ半径 CLR=${CLR}mm が推奨最小 ${minR.toFixed(0)}mm を下回っています。標準金型では曲げ不可、または割れ・座屈のリスク大。`]); }
+  else if(CLR < minR*1.25){ level=Math.max(level,1); warns.push(["w",`曲げ半径が推奨最小(${minR.toFixed(0)}mm)に近い。専用金型・マンドレル併用を推奨。`]); }
+
+  if(thin > 25){ level=2; warns.push(["e",`外側の肉厚減少が ${thin.toFixed(0)}% と過大。破断・ピンホールの危険。半径を大きくしてください。`]); }
+  else if(thin > 15){ level=Math.max(level,1); warns.push(["w",`肉厚減少 ${thin.toFixed(0)}%。耐圧・強度用途では余肉の確認を。`]); }
+
+  const ovalLimit = (method==="mandrel")?5: (method==="draw"?8:12);
+  if(oval > ovalLimit*1.5){ level=2; warns.push(["e",`偏平率 ${oval.toFixed(0)}% が過大。マンドレル・ワイパー金型が必須、または半径拡大が必要。`]); }
+  else if(oval > ovalLimit){ level=Math.max(level,1); warns.push(["w",`偏平率 ${oval.toFixed(0)}%（目安上限 ${ovalLimit}%）。外観・通水断面に影響の可能性。`]); }
+
+  if(Dt > 50 && method==="nomandrel"){ level=Math.max(level,1); warns.push(["w",`径厚比 D/t=${Dt.toFixed(0)} と薄肉。マンドレル無しでは内側のシワ(座屈)が発生しやすい。`]); }
+  if(springback > 5){ warns.push(["i",`スプリングバックが大きめ(${springback.toFixed(1)}°)。狙い角 ${ang}° に対し <b>${overbend.toFixed(1)}°</b> まで過曲げしてください。`]); }
+  if(matSel.value.startsWith("al") && rd < 3){ warns.push(["i",`アルミは延性が低く、タイトな曲げで外側に割れが出やすい材質です。試作で要確認。`]); }
+  if(warns.length===0) warns.push(["i","この条件は標準的な範囲内です。良好に曲げられる見込みです。"]);
+
+  // ===== 表示 =====
+  const badge=$("badge"), vd=$("verdict"), vmsg=$("verdictMsg");
+  vd.className="verdict "+(level===0?"b-ok":level===1?"b-warn":"b-bad");
+  badge.className="badge";
+  if(level===0){ badge.textContent="✓ 曲げ可能"; vmsg.textContent="入力条件は推奨範囲内。標準的な金型・段取りで良好に加工できます。"; }
+  else if(level===1){ badge.textContent="△ 要注意"; vmsg.textContent="加工は可能ですが、金型選定・マンドレル併用・過曲げ量の管理が必要です。"; }
+  else { badge.textContent="✕ 非推奨"; vmsg.textContent="現状の条件では不良（割れ・座屈・偏平過大）のリスクが高い。半径・肉厚・方式の見直しを。"; }
+
+  $("minR").innerHTML = minR.toFixed(0)+'<span class="u">mm</span>';
+  $("minRsub").textContent = (CLR>=minR?`現在 ${CLR}mm は OK（余裕 ${(CLR-minR).toFixed(0)}mm）`:`現在 ${CLR}mm は不足`);
+  $("minRsub").className="sub "+(CLR>=minR?"g-ok":"g-bad");
+
+  $("rd").textContent = rd.toFixed(2);
+  $("rdsub").textContent = rd<1.5?"かなりタイト":rd<3?"標準的":"緩やかで安全";
+
+  $("thin").innerHTML = thin.toFixed(1)+'<span class="u">%</span>';
+  $("thin").className = "v "+(thin>25?"g-bad":thin>15?"g-warn":"g-ok");
+  $("thinsub").textContent = `曲げ後の外側肉厚 ≒ ${(t*(1-thin/100)).toFixed(2)}mm`;
+
+  $("oval").innerHTML = oval.toFixed(1)+'<span class="u">%</span>';
+  $("oval").className = "v "+(oval>ovalLimit*1.5?"g-bad":oval>ovalLimit?"g-warn":"g-ok");
+  $("ovalsub").textContent = `${{mandrel:"マンドレル入り",draw:"回転引き",nomandrel:"マンドレル無し"}[method]}／目安上限 ${ovalLimit}%`;
+
+  $("spring").innerHTML = springback.toFixed(1)+'<span class="u">°</span>';
+  $("springsub").innerHTML = `過曲げ目標 <b>${overbend.toFixed(1)}°</b>`;
+
+  $("arc").innerHTML = arc.toFixed(0)+'<span class="u">mm</span>';
+  $("arcsub").textContent = `${qty}本合計 曲げ部 ≒ ${(arc*qty).toFixed(0)}mm`;
+
+  const ul=$("warns"); ul.innerHTML="";
+  warns.forEach(([cls,msg])=>{ const li=document.createElement("li"); li.className=cls;
+    li.innerHTML=`<span>${cls==="e"?"⛔":cls==="w"?"⚠️":"ℹ️"}</span><span>${msg}</span>`; ul.appendChild(li); });
+
+  drawBend(OD,CLR,ang,level);
+}
+
+// ===== 曲げ図（正しい半径・角度で描画） =====
+function drawBend(OD, CLR, ang, level){
+  const svg=$("svg"); const W=520,H=360; svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const col = level===0?"#2ecc71":level===1?"#f1c40f":"#e74c3c";
+  const rad = ang*Math.PI/180;
+
+  // スケール：CLR を画面に収める
+  const margin=70;
+  let scale = Math.min((W-2*margin)/(CLR*1.8+OD), (H-2*margin)/(CLR*1.4+OD));
+  scale = Math.min(scale, 2.2);
+  const R = CLR*scale, halfD=(OD/2)*scale;
+  const tan = Math.min(120, R*0.8); // 直管部の見た目長さ
+
+  // 曲げ中心を配置
+  const cx=W*0.32, cy=H*0.30;
+  // 入口直管：中心から下向き(+y)の位置に接点、垂直に伸ばす
+  const p0={x:cx, y:cy+R};              // 接点1（曲げ開始）
+  const p0end={x:p0.x, y:p0.y+tan};     // 入口直管端
+  // 出口接点：中心周りに ang 回転
+  const a = -Math.PI/2 + rad;           // 開始角(下)から反時計回り相当
+  const p1={x:cx + R*Math.cos(rad-Math.PI/2)*0, y:0}; // placeholder
+  // 出口接点座標（中心から角度 ang の点）
+  const t2x = cx + R*Math.sin(rad);
+  const t2y = cy + R*Math.cos(rad);
+  const p2={x:t2x, y:t2y};
+  // 出口直管方向（接線）
+  const dirx=Math.cos(rad), diry=-Math.sin(rad);
+  const p2end={x:p2.x + dirx*tan, y:p2.y + diry*tan};
+
+  const large=0, sweep=0;
+  const centerPath =
+    `M ${p0end.x} ${p0end.y} L ${p0.x} ${p0.y} `+
+    `A ${R} ${R} 0 ${large} ${sweep} ${p2.x} ${p2.y} `+
+    `L ${p2end.x} ${p2end.y}`;
+
+  // 外形（太さ表現）：中心線を太いストロークで
+  let s=`<rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#141f2c"/>`;
+  // 半径補助線
+  s+=`<line x1="${cx}" y1="${cy}" x2="${p0.x}" y2="${p0.y}" stroke="#3a5570" stroke-dasharray="4 4"/>`;
+  s+=`<line x1="${cx}" y1="${cy}" x2="${p2.x}" y2="${p2.y}" stroke="#3a5570" stroke-dasharray="4 4"/>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="3" fill="#8fa6bd"/>`;
+  s+=`<text x="${cx-6}" y="${cy-8}" fill="#8fa6bd" font-size="11">曲げ中心</text>`;
+  // 半径ラベル
+  const midx=(cx+p0.x)/2, midy=(cy+p0.y)/2;
+  s+=`<text x="${midx+6}" y="${midy}" fill="#8fa6bd" font-size="12">CLR ${CLR}mm</text>`;
+  // パイプ本体（外側＋内側の管壁を表現：中心線を太ストローク）
+  s+=`<path d="${centerPath}" fill="none" stroke="${col}" stroke-width="${Math.max(6,halfD*2)}" stroke-linecap="round" opacity="0.35"/>`;
+  s+=`<path d="${centerPath}" fill="none" stroke="${col}" stroke-width="2" />`;
+  // 管端キャップ
+  s+=`<circle cx="${p0end.x}" cy="${p0end.y}" r="${Math.max(4,halfD)}" fill="none" stroke="${col}" stroke-width="2"/>`;
+  s+=`<circle cx="${p2end.x}" cy="${p2end.y}" r="${Math.max(4,halfD)}" fill="none" stroke="${col}" stroke-width="2"/>`;
+  // 角度円弧＆ラベル
+  const ar=34;
+  const ax1=cx, ay1=cy+ar;
+  const ax2=cx+ar*Math.sin(rad), ay2=cy+ar*Math.cos(rad);
+  s+=`<path d="M ${ax1} ${ay1} A ${ar} ${ar} 0 0 0 ${ax2} ${ay2}" fill="none" stroke="#e8eef4" stroke-width="1.5"/>`;
+  s+=`<text x="${cx+ar*0.6*Math.sin(rad/2)+6}" y="${cy+ar*1.5*Math.cos(rad/2)}" fill="#e8eef4" font-size="14" font-weight="700">${ang}°</text>`;
+  // 凡例
+  s+=`<text x="${W-140}" y="24" fill="#93a4b7" font-size="11">OD ${OD}mm / R/D ${(CLR/OD).toFixed(2)}</text>`;
+
+  svg.innerHTML=s;
+}
+
+recompute();
+</script>
+</body>
+</html>
